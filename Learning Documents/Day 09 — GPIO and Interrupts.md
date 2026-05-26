@@ -57,7 +57,53 @@ GPIO is the foundation of hardware interaction. LEDs, buttons, relays, and many 
 3. Use an interrupt on `sw0` to toggle `led0` on each press.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-24_GPIO_and_Interrupts](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-24_GPIO_and_Interrupts)
+View the complete source code on GitHub: [src/2026-05-24_GPIO_and_Interrupts](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-24_GPIO_and_Interrupts)
 
 ## Next topic
 Tomorrow we learn how to define a custom PCB as a Zephyr board target.
+
+---
+
+## Rust note
+
+`GPIO_DT_SPEC_GET` is a compile-time DT macro that lives in `src/board_glue.c`. The interrupt callback is a Rust function registered from C:
+
+**`src/board_glue.c` (excerpt):**
+```c
+#include <zephyr/drivers/gpio.h>
+static const struct gpio_dt_spec btn =
+    GPIO_DT_SPEC_GET(DT_ALIAS(sw0), gpios);
+extern void rust_btn_handler(const struct device *dev, struct gpio_callback *cb, uint32_t pins);
+static struct gpio_callback btn_cb;
+
+const struct gpio_dt_spec *board_get_btn(void) { return &btn; }
+void board_register_btn_irq(void) {
+    gpio_pin_configure_dt(&btn, GPIO_INPUT);
+    gpio_pin_interrupt_configure_dt(&btn, GPIO_INT_EDGE_TO_ACTIVE);
+    gpio_init_callback(&btn_cb, rust_btn_handler, BIT(btn.pin));
+    gpio_add_callback(btn.port, &btn_cb);
+}
+```
+
+**`src/lib.rs` (excerpt):**
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    fn board_register_btn_irq();
+}
+
+#[no_mangle]
+pub extern "C" fn rust_btn_handler(
+    _dev: *const c_void, _cb: *mut c_void, _pins: u32
+) {
+    zephyr::printk!("Button pressed!\n");
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    unsafe { board_register_btn_irq(); }
+    loop { unsafe { zephyr::raw::k_msleep(1000); } }
+}
+```

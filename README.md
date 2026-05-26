@@ -1,19 +1,19 @@
 # Embedded Firmware with Zephyr RTOS
-### A Practical Guide from LED to Custom PCB
+### A Practical Guide from LED to Custom PCB — Written in Rust
 
 **Embedded Firmware with Zephyr RTOS** is a hands-on, 24-day guide for engineers who want to build real firmware on the nRF52840 — not just blink an LED, but ship production-ready code.
 
-Each day introduces one concept, one working example, and one buildable project. You start with the Zephyr build system and Device Tree basics, then progress through threads, GPIO interrupts, USB communication, CBOR encoding, and BLE advertising. By the end, you will have written a custom I2C accelerometer driver, streamed live sensor data to a PC over USB, defined your own PCB board target, and put the processor into sub-µA sleep — the same techniques used in commercial wearables and IoT products.
+All examples are written in **Rust** using Zephyr 4.4's native `CONFIG_RUST=y` support. Each day introduces one concept, one working example, and one buildable project. You start with the Zephyr build system and Device Tree basics, then progress through threads, GPIO interrupts, USB communication, CBOR encoding, and BLE advertising. By the end, you will have written a custom I2C accelerometer driver in Rust, streamed live sensor data to a PC over USB, defined your own PCB board target, and put the processor into sub-µA sleep — the same techniques used in commercial wearables and IoT products.
 
 **What's inside:**
-- 24 structured lessons with working Zephyr source code for every day
+- 24 structured lessons with working Zephyr Rust source code for every day
 - Custom driver development for sensors not supported by upstream Zephyr
 - USB CDC-ACM, CBOR encoding, and a Python decoder tool for live data visualization
 - BLE peripheral advertising, SPI flash, ADC, PWM, NVS storage, and power management
 - A complete custom PCB board definition — ready to adapt to your own hardware
-- Setup guide covering Zephyr 4.x, West, and SDK 1.0.1 on Linux
+- Setup guide covering Zephyr 4.x, West, SDK 1.0.1, and Rust toolchain on Linux
 
-**Who this is for:** Embedded engineers with C experience who are new to Zephyr, developers moving from bare-metal or Arduino to an RTOS, and hardware engineers writing firmware for their own nRF52840-based designs.
+**Who this is for:** Embedded engineers with Rust or C experience who are new to Zephyr, developers moving from bare-metal or Arduino to an RTOS, and hardware engineers writing firmware for their own nRF52840-based designs.
 
 **Hardware required:** Nordic nRF52840 DK and a USB cable.
 
@@ -93,7 +93,7 @@ See [Docs/Zephyr_Workspace_Setup.md](Docs/Zephyr_Workspace_Setup.md) for the ful
 source /path/to/myworkspace/.venv/bin/activate
 export ZEPHYR_BASE=/path/to/myworkspace/zephyr
 
-# Build and flash Day 1
+# Build and flash Day 1 (src/lib.rs is the Rust entry point)
 cd src/2026-05-16_Introduction_to_Zephyr_RTOS
 west build -b nrf52840dk/nrf52840
 west flash
@@ -109,9 +109,15 @@ west flash
 ├── Learning Documents/          # One MD + PDF per day
 └── src/                         # One buildable Zephyr project per day
     ├── 2026-05-16_Introduction_to_Zephyr_RTOS/
+    │   ├── src/lib.rs           # Rust entry point (CONFIG_RUST=y)
+    │   ├── src/main.c           # Original C version (kept for reference)
+    │   ├── CMakeLists.txt
+    │   └── prj.conf
     ├── ...
     └── 2026-06-08_Power_Management_Sleep/
 ```
+
+Projects that use compile-time Device Tree macros include a `src/board_glue.c` shim alongside `src/lib.rs`. See any per-project README for details.
 
 ---
 

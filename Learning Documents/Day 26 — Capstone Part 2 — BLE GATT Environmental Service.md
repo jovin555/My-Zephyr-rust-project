@@ -140,8 +140,29 @@ without touching application logic.
 4. Add a third characteristic that exposes the boot count from NVS (Day 25).
 
 ## Example folder
-View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-project/tree/master/src/capstone_wireless_sensor_node)
+View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/capstone_wireless_sensor_node)
 
 ## Next topic
 Day 27 adds the final piece: a 60-second sleep cycle with System OFF to achieve
 sub-µA quiescent current between readings.
+
+---
+
+## Rust note
+
+GATT service characteristics are defined using `BT_GATT_SERVICE_DEFINE` in `board_glue.c`. Notification data is prepared in Rust and pushed via `bt_gatt_notify`:
+
+```rust
+extern "C" {
+    fn bt_gatt_notify(conn: *const c_void, attr: *const c_void,
+        data: *const u8, len: u16) -> i32;
+    fn board_get_temp_attr() -> *const c_void;
+}
+
+// In a timer callback / work handler:
+let temp_raw: i16 = (temp_c * 100.0) as i16;
+unsafe {
+    bt_gatt_notify(core::ptr::null(), board_get_temp_attr(),
+        &temp_raw as *const i16 as *const u8, 2);
+}
+```

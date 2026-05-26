@@ -28,7 +28,31 @@ Understanding these concepts helps you read Zephyr examples, choose the right bo
 3. Make a list of one board and one feature you want to explore next.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-16_Introduction_to_Zephyr_RTOS](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-16_Introduction_to_Zephyr_RTOS)
+View the complete source code on GitHub: [src/2026-05-16_Introduction_to_Zephyr_RTOS](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-16_Introduction_to_Zephyr_RTOS)
 
 ## Next topic
 Tomorrow, we will explore Zephyr project structure and the build system in depth.
+---
+
+## Rust note
+
+All examples in this course are written in Rust using Zephyr 4.4's `CONFIG_RUST=y` support. The Rust entry point for every project is `src/lib.rs`. The original C version (`src/main.c`) is kept for reference.
+
+**Day 1 Rust entry point (`src/lib.rs`):**
+```rust
+#![no_std]
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    zephyr::printk!("Hello Zephyr! This is Day 1 of learning Zephyr.\n");
+    loop {
+        unsafe { zephyr::raw::k_msleep(1000); }
+    }
+}
+```
+
+Key points:
+- `#![no_std]` — no Rust standard library (embedded target)
+- `#[no_mangle] pub extern "C" fn main()` — Zephyr's kernel calls this after init
+- `zephyr::printk!` — macro from the `zephyr` crate, maps to Zephyr's `printk()`
+- `unsafe { zephyr::raw::k_msleep(1000) }` — calls the Zephyr C API via FFI; `unsafe` is required

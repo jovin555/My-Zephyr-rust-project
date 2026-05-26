@@ -110,7 +110,34 @@ means you change a pin number in the overlay, not in the application code.
 3. Wire a buzzer to a PWM pin and play a 1 kHz tone.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-05_PWM_LED_Dimming](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-05_PWM_LED_Dimming)
+View the complete source code on GitHub: [src/2026-06-05_PWM_LED_Dimming](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-05_PWM_LED_Dimming)
 
 ## Next topic
 Tomorrow we store configuration data in internal flash using Zephyr's NVS.
+
+---
+
+## Rust note
+
+`PWM_DT_SPEC_GET` is in `board_glue.c`. PWM control from Rust:
+
+```rust
+extern "C" {
+    fn board_get_pwm_led() -> *const c_void;  // returns *const pwm_dt_spec
+    fn pwm_set_dt(spec: *const c_void, period: u32, pulse: u32) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    let pwm = unsafe { board_get_pwm_led() };
+    const PERIOD_NS: u32 = 1_000_000; // 1 ms = 1 kHz
+    let mut pulse: u32 = 0;
+    let mut rising = true;
+    loop {
+        unsafe { pwm_set_dt(pwm, PERIOD_NS, pulse); }
+        if rising { pulse += 10_000; if pulse >= PERIOD_NS { rising = false; } }
+        else { if pulse < 10_000 { rising = true; } else { pulse -= 10_000; } }
+        unsafe { zephyr::raw::k_msleep(10); }
+    }
+}
+```

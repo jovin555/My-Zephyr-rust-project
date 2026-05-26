@@ -120,7 +120,47 @@ subscribe to your data without a custom app.
 4. Add a **write** characteristic that lets the phone set the accelerometer range.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-01_BLE_GATT_Service](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-01_BLE_GATT_Service)
+View the complete source code on GitHub: [src/2026-06-01_BLE_GATT_Service](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-01_BLE_GATT_Service)
 
 ## Next topic
 Day 18 covers BLE peripheral advertising in depth and handling connect/disconnect events gracefully.
+
+---
+
+## Rust note
+
+`BT_GATT_SERVICE_DEFINE` and `BT_CONN_CB_DEFINE` are C macros that live in `src/board_glue.c`. Connection events and GATT read/write handlers are implemented as `#[no_mangle]` Rust functions:
+
+**`src/board_glue.c` (excerpt):**
+```c
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/conn.h>
+extern void rust_on_connected(struct bt_conn *conn, uint8_t err);
+extern void rust_on_disconnected(struct bt_conn *conn, uint8_t reason);
+BT_CONN_CB_DEFINE(conn_callbacks) = {
+    .connected = rust_on_connected,
+    .disconnected = rust_on_disconnected,
+};
+```
+
+**`src/lib.rs` (excerpt):**
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    fn bt_enable(cb: *const c_void) -> i32;
+    fn bt_le_adv_start(param: *const c_void, ad: *const c_void,
+        ad_len: usize, sd: *const c_void, sd_len: usize) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn rust_on_connected(_conn: *mut c_void, err: u8) {
+    if err == 0 { zephyr::printk!("BLE connected\n"); }
+}
+
+#[no_mangle]
+pub extern "C" fn rust_on_disconnected(_conn: *mut c_void, _reason: u8) {
+    zephyr::printk!("BLE disconnected\n");
+}
+```

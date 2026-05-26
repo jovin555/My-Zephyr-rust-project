@@ -27,7 +27,32 @@ Correct configuration helps reduce firmware size, avoid conflicts, and enable th
 3. Try enabling and disabling a feature to see how it affects compile output.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-19_Kconfig_prj_conf](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-19_Kconfig_prj_conf)
+View the complete source code on GitHub: [src/2026-05-19_Kconfig_prj_conf](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-19_Kconfig_prj_conf)
 
 ## Next topic
 Tomorrow, we will write a basic Zephyr application with main loop and device initialization.
+---
+
+## Rust note
+
+When using Rust with Zephyr, `CONFIG_RUST=y` must be the first line in `prj.conf`. All other config options work the same as in C projects:
+
+```
+CONFIG_RUST=y
+CONFIG_LOG=y
+CONFIG_LOG_DEFAULT_LEVEL=3
+```
+
+The Rust source can use the `log` crate for structured logging backed by Zephyr's `CONFIG_LOG`:
+
+```rust
+#![no_std]
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    log::info!("Day 4: Kconfig and prj.conf example running.");
+    loop {
+        unsafe { zephyr::raw::k_msleep(1000); }
+    }
+}
+```

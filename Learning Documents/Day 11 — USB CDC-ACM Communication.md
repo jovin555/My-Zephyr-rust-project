@@ -89,7 +89,37 @@ USB serial is the most practical way to exchange data between an embedded device
 3. Send a byte from the PC and echo it back from the firmware.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-26_USB_CDC_ACM](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-26_USB_CDC_ACM)
+View the complete source code on GitHub: [src/2026-05-26_USB_CDC_ACM](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-26_USB_CDC_ACM)
 
 ## Next topic
 Tomorrow we encode structured data using CBOR and send it over this USB connection.
+
+---
+
+## Rust note
+
+USB CDC-ACM is configured in `prj.conf` (`CONFIG_USB_DEVICE_STACK=y`, `CONFIG_USB_CDC_ACM=y`) and enabled via a `usb_enable()` call in `board_glue.c` or `main()`. From Rust:
+
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    fn usb_enable(status_cb: *const c_void) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    unsafe {
+        let ret = usb_enable(core::ptr::null());
+        if ret < 0 {
+            zephyr::printk!("USB enable failed: {}\n", ret);
+            return ret;
+        }
+    }
+    zephyr::printk!("USB CDC-ACM ready\n");
+    loop { unsafe { zephyr::raw::k_msleep(1000); } }
+}
+```
+
+Shell output over USB works automatically once `CONFIG_SHELL_BACKEND_SERIAL=y` and `CONFIG_UART_CONSOLE=y` are set — no Rust-specific changes needed.

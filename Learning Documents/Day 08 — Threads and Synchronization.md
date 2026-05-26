@@ -56,7 +56,59 @@ Almost every real embedded application uses multiple threads: one for sensors, o
 3. Pass an integer counter from a producer thread to a consumer thread via `k_msgq`.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-23_Threads_and_Synchronization](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-23_Threads_and_Synchronization)
+View the complete source code on GitHub: [src/2026-05-23_Threads_and_Synchronization](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-23_Threads_and_Synchronization)
 
 ## Next topic
 Tomorrow we explore GPIO configuration and interrupt-driven input handling.
+
+---
+
+## Rust note
+
+`K_THREAD_DEFINE` and `K_MSGQ_DEFINE` are C preprocessor macros that must stay in `src/board_glue.c`. The thread entry functions are written in Rust with `#[no_mangle] pub extern "C"` so the C glue can reference them:
+
+**`src/board_glue.c` (excerpt):**
+```c
+#include <zephyr/kernel.h>
+K_MSGQ_DEFINE(counter_queue, sizeof(uint32_t), 10, 4);
+extern void rust_producer(void*, void*, void*);
+extern void rust_consumer(void*, void*, void*);
+K_THREAD_DEFINE(producer, 1024, rust_producer, NULL, NULL, NULL, 5, 0, 0);
+K_THREAD_DEFINE(consumer, 1024, rust_consumer, NULL, NULL, NULL, 5, 0, 0);
+```
+
+**`src/lib.rs` (excerpt):**
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    static counter_queue: c_void;
+    fn k_msgq_put(q: *const c_void, data: *const c_void, timeout: u64) -> i32;
+    fn k_msgq_get(q: *const c_void, data: *mut c_void, timeout: u64) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn rust_producer(_a: *mut c_void, _b: *mut c_void, _c: *mut c_void) {
+    let mut count: u32 = 0;
+    loop {
+        unsafe { k_msgq_put(&counter_queue, &count as *const u32 as *const c_void, u64::MAX); }
+        count = count.wrapping_add(1);
+        unsafe { zephyr::raw::k_msleep(500); }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn rust_consumer(_a: *mut c_void, _b: *mut c_void, _c: *mut c_void) {
+    let mut value: u32 = 0;
+    loop {
+        unsafe { k_msgq_get(&counter_queue, &mut value as *mut u32 as *mut c_void, u64::MAX); }
+        zephyr::printk!("Consumer received: {}\n", value);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 { loop { unsafe { zephyr::raw::k_msleep(1000); } } }
+```
+
+For mutexes and semaphores: use `k_mutex_lock` / `k_mutex_unlock` and `k_sem_give` / `k_sem_take` the same way — declare them as `extern "C"` functions and call with `unsafe {}`.

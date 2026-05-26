@@ -104,8 +104,42 @@ build responsive, non-blocking firmware without complex thread management.
 3. Create a dedicated work queue and move heavy logging there.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-07_Work_Queues_and_Timers](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-07_Work_Queues_and_Timers)
+View the complete source code on GitHub: [src/2026-06-07_Work_Queues_and_Timers](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-07_Work_Queues_and_Timers)
 
 ## Next topic
 Tomorrow we configure Zephyr's power management to put the nRF52840 into
 low-power sleep between work items.
+
+---
+
+## Rust note
+
+`K_TIMER_DEFINE` and `k_work_init` are in `board_glue.c`. The work handler and timer expiry handler are `#[no_mangle]` Rust functions:
+
+**`src/board_glue.c` (excerpt):**
+```c
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/gpio.h>
+extern void rust_toggle_handler(struct k_work *work);
+extern void rust_status_handler(struct k_work *work);
+static struct k_work toggle_work;
+static struct k_work status_work;
+K_TIMER_DEFINE(toggle_timer, NULL, NULL);
+// timer expiry submits toggle_work to system work queue
+```
+
+**`src/lib.rs` (excerpt):**
+```rust
+use core::ffi::c_void;
+
+#[no_mangle]
+pub extern "C" fn rust_toggle_handler(_work: *mut c_void) {
+    // toggle LED via GPIO FFI
+    zephyr::printk!("LED toggled\n");
+}
+
+#[no_mangle]
+pub extern "C" fn rust_status_handler(_work: *mut c_void) {
+    zephyr::printk!("Status: running\n");
+}
+```

@@ -76,8 +76,30 @@ descriptors.
 4. Switch to `accel range 4` mid-stream and confirm the mg values change scale.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-31_KXTJ3_CBOR_USB](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-31_KXTJ3_CBOR_USB)
+View the complete source code on GitHub: [src/2026-05-31_KXTJ3_CBOR_USB](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-31_KXTJ3_CBOR_USB)
 
 ## Next topic
 Future topics: BLE peripheral advertising sensor data, MCUboot OTA updates,
 low-power sleep with sensor wake-on-motion.
+
+---
+
+## Rust note
+
+This project combines the KXTJ3 FFI, zcbor encoding, and shell commands — all in Rust. Shared state (sequence number, measurement range) uses `core::sync::atomic` instead of C globals:
+
+```rust
+use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
+
+static SEQ_NUM: AtomicU32 = AtomicU32::new(0);
+static CURRENT_RANGE: AtomicU8 = AtomicU8::new(2); // ±4g
+
+#[no_mangle]
+pub extern "C" fn rust_cmd_range(sh: *const c_void, argc: usize, argv: *const *const c_char) -> i32 {
+    // parse argv[1], update CURRENT_RANGE atomically
+    CURRENT_RANGE.store(new_range, Ordering::Relaxed);
+    0
+}
+```
+
+Atomics are safe to use from Rust ISR/thread contexts without `unsafe`, unlike raw C globals.

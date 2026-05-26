@@ -1,20 +1,26 @@
-# Power Management and Sleep
+# Day 24 — Power Management and Sleep
 
-Day 24: demonstrates Zephyr automatic sleep between 5-second work cycles,
-plus System OFF deep sleep triggered by holding button sw0.
+Demonstrates Zephyr power management: puts the device into a low-power sleep state between events, waking on a button press or timer expiry.
+
+## Source files
+
+| File | Purpose |
+|------|---------|
+| `src/lib.rs` | Rust application (active build target) |
+| `src/board_glue.c` | C shim: `GPIO_DT_SPEC_GET` for LED and button |
+| `src/main.c` | Original C version (kept for reference) |
+| `CMakeLists.txt` | Zephyr build definition |
+| `prj.conf` | `CONFIG_RUST=y` + PM + GPIO configs |
+
+> **Why `board_glue.c`?** `GPIO_DT_SPEC_GET` is a compile-time macro. The C shim exposes the LED and button `gpio_dt_spec` pointers to Rust via accessor functions.
 
 ## Build and flash
+
 ```bash
 west build -b nrf52840dk/nrf52840
 west flash
 ```
 
-## Observe
-- Connect J-Link RTT Viewer or `west debug` / `JLinkRTTClient` to see log output.
-- Normal cycle: LED toggles, then sleeps 5 s (PM subsystem enters low-power state).
-- Hold sw0 for > 2 s → enters System OFF (~0.4 µA).
-- Press any button or RESET to wake from System OFF.
+## Expected behaviour
 
-## Measuring current
-Use nRF PPK2 or µCurrent meter in series with VDD.
-Expected: ~8 µA average during 5 s sleep cycles.
+The device enters sleep between events. Pressing Button 1 (SW0) wakes the device, toggles the LED, and logs the wake reason. A watchdog timer also triggers a periodic wake.

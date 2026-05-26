@@ -89,7 +89,41 @@ Almost every IoT product reads from sensors. The Zephyr sensor API means you can
 3. Combine with Day 12: encode the sensor reading as CBOR and send it over USB.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-29_I2C_Sensor_Integration](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-29_I2C_Sensor_Integration)
+View the complete source code on GitHub: [src/2026-05-29_I2C_Sensor_Integration](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-29_I2C_Sensor_Integration)
 
 ## Next topic
 You now have the core building blocks. Next steps include BLE, power management, firmware updates via SUIT/MCUboot, and production hardening.
+
+---
+
+## Rust note
+
+I2C sensor integration follows the same `board_glue.c` + FFI pattern. `DEVICE_DT_GET_ANY(bosch_bme280)` lives in C; sensor API calls happen in Rust:
+
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    fn board_get_bme280() -> *const c_void;
+    fn sensor_sample_fetch(dev: *const c_void) -> i32;
+    fn sensor_channel_get(dev: *const c_void, chan: i32, val: *mut SensorValue) -> i32;
+}
+
+#[repr(C)]
+struct SensorValue { val1: i32, val2: i32 }
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    let dev = unsafe { board_get_bme280() };
+    loop {
+        unsafe {
+            sensor_sample_fetch(dev);
+            let mut temp = SensorValue { val1: 0, val2: 0 };
+            sensor_channel_get(dev, 13, &mut temp); // SENSOR_CHAN_AMBIENT_TEMP
+            zephyr::printk!("Temp: {}.{:02} C\n", temp.val1, temp.val2.abs() / 10000);
+            zephyr::raw::k_msleep(2000);
+        }
+    }
+}
+```

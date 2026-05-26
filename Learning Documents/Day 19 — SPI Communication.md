@@ -102,7 +102,41 @@ ADCs. The same `spi_transceive` API works for all of them.
 3. Try increasing the SPI clock frequency and confirm communication stays stable.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-03_SPI_Communication](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-03_SPI_Communication)
+View the complete source code on GitHub: [src/2026-06-03_SPI_Communication](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-03_SPI_Communication)
 
 ## Next topic
 Tomorrow we read analog signals using the nRF52840's built-in ADC.
+
+---
+
+## Rust note
+
+SPI NOR flash is accessed via Zephyr's flash API. `DEVICE_DT_GET` for the flash node is in `board_glue.c`; erase/write/read calls are in Rust:
+
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+extern "C" {
+    fn board_get_flash_dev() -> *const c_void;
+    fn flash_erase(dev: *const c_void, offset: usize, size: usize) -> i32;
+    fn flash_write(dev: *const c_void, offset: usize, data: *const u8, len: usize) -> i32;
+    fn flash_read(dev: *const c_void, offset: usize, data: *mut u8, len: usize) -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    let dev = unsafe { board_get_flash_dev() };
+    let buf = b"Hello SPI flash!";
+    let mut rbuf = [0u8; 16];
+    unsafe {
+        flash_erase(dev, 0, 4096);
+        flash_write(dev, 0, buf.as_ptr(), buf.len());
+        flash_read(dev, 0, rbuf.as_mut_ptr(), rbuf.len());
+    }
+    if &rbuf[..buf.len()] == buf {
+        zephyr::printk!("SPI flash round-trip OK\n");
+    }
+    loop { unsafe { zephyr::raw::k_msleep(5000); } }
+}
+```

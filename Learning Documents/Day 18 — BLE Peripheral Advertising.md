@@ -82,7 +82,29 @@ add GATT services to expose data to connected clients.
    each time the device boots (combine with NVS from Day 22).
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-02_BLE_Peripheral_Advertising](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-02_BLE_Peripheral_Advertising)
+View the complete source code on GitHub: [src/2026-06-02_BLE_Peripheral_Advertising](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-02_BLE_Peripheral_Advertising)
 
 ## Next topic
 Tomorrow we look at SPI communication to interface with external peripherals.
+
+---
+
+## Rust note
+
+BLE advertising is started via `bt_le_adv_start` called through `extern "C"` FFI. The advertising data structures (`bt_data` arrays) are defined in `board_glue.c` since they use C compound literals. Connection callbacks use the same `BT_CONN_CB_DEFINE` + `#[no_mangle]` Rust function pattern as Day 17.
+
+```rust
+extern "C" {
+    fn board_start_advertising() -> i32;
+}
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    unsafe {
+        let ret = zephyr::raw::bt_enable(core::ptr::null());
+        if ret < 0 { return ret; }
+        board_start_advertising();
+    }
+    loop { unsafe { zephyr::raw::k_msleep(1000); } }
+}
+```

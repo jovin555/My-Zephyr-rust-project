@@ -101,9 +101,30 @@ a year without a recharge.
 5. Calculate expected battery life: CR2032 capacity ÷ average current over one 60-second cycle.
 
 ## Example folder
-View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-project/tree/master/src/capstone_wireless_sensor_node)
+View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/capstone_wireless_sensor_node)
 
 ## Next topic
 You have now completed the full 27-day course. Advanced topics for further study:
 MCUboot OTA firmware updates, BLE GATT profiles (HRS, ESS), LwM2M cloud
 integration, and production PCB bring-up.
+
+---
+
+## Rust note
+
+The sleep loop pattern in Rust mirrors Day 24. `pm_state_force` forces `SuspendToIdle` between sensor readings; GPIO wakeup is configured via `board_glue.c`. The main loop in `src/lib.rs`:
+
+```rust
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    loop {
+        // Read sensor, store to NVS, notify BLE if connected
+        read_and_publish();
+        // Enter sleep — Zephyr PM wakes on GPIO or timer
+        unsafe {
+            let info = PmStateInfo { state: PmState::SuspendToIdle, .. };
+            pm_state_force(0, &info);
+        }
+    }
+}
+```

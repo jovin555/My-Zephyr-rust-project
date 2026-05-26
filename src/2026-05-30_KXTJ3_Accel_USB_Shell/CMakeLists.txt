@@ -3,7 +3,8 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(2026-05-30_KXTJ3_Accel_USB_Shell)
 
 target_sources(app PRIVATE
-    src/main.c
+    src/lib.rs
+    src/board_glue.c
     drivers/kxtj3/kxtj3.c
 )
 

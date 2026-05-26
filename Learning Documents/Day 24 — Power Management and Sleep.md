@@ -100,8 +100,36 @@ Battery life is a critical spec for wearables and IoT sensors. A coin cell
    and boot-counts (NVS from Day 22) increments on each wake.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-08_Power_Management_Sleep](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-08_Power_Management_Sleep)
+View the complete source code on GitHub: [src/2026-06-08_Power_Management_Sleep](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-08_Power_Management_Sleep)
 
 ## Next topic
 You now have all the core Zephyr building blocks. Advanced topics:
 MCUboot OTA updates, BLE GATT services, LwM2M cloud integration.
+
+---
+
+## Rust note
+
+Power management state forcing is done via `pm_state_force` called through FFI. A `#[repr(C)]` struct matches Zephyr's `pm_state_info`:
+
+```rust
+#[repr(C)]
+#[derive(Copy, Clone)]
+enum PmState { Active = 0, RuntimeIdle, SuspendToIdle, StandBy, SuspendToRAM, SuspendToDisk, SoftOff }
+
+#[repr(C)]
+struct PmStateInfo { state: PmState, substate_id: u8, min_residency_us: u32, exit_latency_us: u32 }
+
+extern "C" {
+    fn pm_state_force(cpu: u32, info: *const PmStateInfo) -> i32;
+}
+
+// Enter suspend-to-idle:
+unsafe {
+    let info = PmStateInfo { state: PmState::SuspendToIdle, substate_id: 0,
+        min_residency_us: 0, exit_latency_us: 0 };
+    pm_state_force(0, &info);
+}
+```
+
+GPIO for wakeup and LED are accessed via `board_glue.c` (uses `GPIO_DT_SPEC_GET`).

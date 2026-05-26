@@ -1,10 +1,22 @@
-# KXTJ3-1057 Accelerometer — CBOR Encoding over USB
+# Day 16 — KXTJ3-1057 Accelerometer — CBOR Encoding over USB
 
-Day 16 example: combines the KXTJ3-1057 custom I2C driver, zcbor encoding,
-USB CDC-ACM, and Zephyr Shell. Each accelerometer reading is encoded as a
-CBOR map and sent over USB. A Python decoder is included for the PC side.
+Combines the KXTJ3-1057 custom I2C driver, zcbor encoding, USB CDC-ACM, and Zephyr
+Shell — all logic in Rust, with C shims for compile-time macros.
+
+## Source files
+
+| File | Purpose |
+|------|---------|
+| `src/lib.rs` | Rust: CBOR encoding logic, shell handlers, `main` |
+| `src/board_glue.c` | C shim: `DEVICE_DT_GET`, `SHELL_CMD_REGISTER`, shell tree |
+| `drivers/kxtj3/kxtj3.c` | KXTJ3-1057 I2C driver (C, unchanged) |
+| `drivers/kxtj3/kxtj3.h` | KXTJ3 driver header |
+| `src/main.c` | Original C version (kept for reference) |
+| `CMakeLists.txt` | Zephyr build definition |
+| `prj.conf` | `CONFIG_RUST=y`, `CONFIG_I2C=y`, `CONFIG_ZCBOR=y`, USB + shell settings |
 
 ## Wiring (nRF52840 DK)
+
 | KXTJ3-1057 | nRF52840 DK |
 |------------|-------------|
 | VDD        | 3.3V        |
@@ -14,12 +26,14 @@ CBOR map and sent over USB. A Python decoder is included for the PC side.
 | ADDR       | GND (→ 0x0E)|
 
 ## Build and flash
+
 ```bash
 west build -b nrf52840dk/nrf52840
 west flash
 ```
 
 ## Shell commands (over USB serial)
+
 ```
 accel whoami          → verify WHO_AM_I = 0x35
 accel read            → single reading as plain text
@@ -29,31 +43,14 @@ accel range 4         → switch to ±4g range
 ```
 
 ## Python decoder
+
 ```bash
-# Install dependencies
 pip install pyserial cbor2 matplotlib
-
-# Plain table output
-python3 tools/decode_accel.py --port /dev/ttyACM0
-
-# Live scrolling plot
 python3 tools/decode_accel.py --port /dev/ttyACM0 --plot
-
-# Stop after 100 frames
-python3 tools/decode_accel.py --port /dev/ttyACM0 --count 100
-
-# Windows
-python3 tools/decode_accel.py --port COM5 --plot
 ```
 
 ## CBOR frame structure
+
 ```
-{
-  "seq":  <uint32>,    sequence number
-  "x":    <int32>,     X-axis in mg
-  "y":    <int32>,     Y-axis in mg
-  "z":    <int32>,     Z-axis in mg
-  "rng":  <uint8>      current range in g
-}
+{ "seq": <uint32>, "x": <int32>, "y": <int32>, "z": <int32>, "rng": <uint8> }
 ```
-Each frame is terminated with a newline (0x0A) as a delimiter.

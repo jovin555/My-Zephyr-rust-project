@@ -100,7 +100,39 @@ Many sensors used in production products are not supported by Zephyr's upstream 
 4. Extend `accel stream` to also encode data as CBOR (combine with Day 12).
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-30_KXTJ3_Accel_USB_Shell](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-30_KXTJ3_Accel_USB_Shell)
+View the complete source code on GitHub: [src/2026-05-30_KXTJ3_Accel_USB_Shell](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-30_KXTJ3_Accel_USB_Shell)
 
 ## Next topic
 Future topics: BLE peripheral advertising, MCUboot firmware updates, low-power sleep modes.
+
+---
+
+## Rust note
+
+The KXTJ3-1057 driver (`drivers/kxtj3/kxtj3.c`) is kept as C and called via `extern "C"` FFI. A `#[repr(C)]` struct mirrors the C `Kxtj3Data` layout:
+
+```rust
+#![no_std]
+use core::ffi::{c_void, c_char};
+
+extern "C" {
+    fn board_get_kxtj3() -> *const c_void;
+    fn kxtj3_read(dev: *const c_void, data: *mut Kxtj3Data) -> i32;
+    fn shell_print(sh: *const c_void, fmt: *const c_char, ...);
+}
+
+#[repr(C)]
+struct Kxtj3Data { x_mg: i32, y_mg: i32, z_mg: i32 }
+
+#[no_mangle]
+pub extern "C" fn rust_cmd_read(sh: *const c_void, _argc: usize, _argv: *const *const c_char) -> i32 {
+    let dev = unsafe { board_get_kxtj3() };
+    let mut data = Kxtj3Data { x_mg: 0, y_mg: 0, z_mg: 0 };
+    unsafe {
+        kxtj3_read(dev, &mut data);
+        shell_print(sh, b"X: %d  Y: %d  Z: %d mg\0".as_ptr() as *const c_char,
+            data.x_mg, data.y_mg, data.z_mg);
+    }
+    0
+}
+```

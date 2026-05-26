@@ -133,7 +133,13 @@ Every production product needs a custom board definition. Keeping hardware descr
 3. Build `src/2026-05-25_Custom_PCB_Board_Definition` targeting `my_custom_board`.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-25_Custom_PCB_Board_Definition](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-25_Custom_PCB_Board_Definition)
+View the complete source code on GitHub: [src/2026-05-25_Custom_PCB_Board_Definition](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-25_Custom_PCB_Board_Definition)
 
 ## Next topic
 Tomorrow we enable USB CDC-ACM so the board can communicate with a PC over USB.
+
+---
+
+## Rust note
+
+Custom board definitions are language-agnostic — the DTS, KConfig, and CMakeLists files are the same whether your application is C or Rust. Once your board is defined and `west build -b your_board` works, add `CONFIG_RUST=y` to your application's `prj.conf` and write `src/lib.rs` exactly as for the nRF52840 DK.

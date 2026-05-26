@@ -32,7 +32,28 @@ Knowing the build structure helps you create valid Zephyr apps and troubleshoot 
 3. Open the generated `build/zephyr/zephyr.elf` or build log to inspect compile steps.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-17_Zephyr_Project_Structure](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-17_Zephyr_Project_Structure)
+View the complete source code on GitHub: [src/2026-05-17_Zephyr_Project_Structure](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-17_Zephyr_Project_Structure)
 
 ## Next topic
 Tomorrow, we will cover Device Tree basics and how Zephyr maps hardware in software.
+---
+
+## Rust note
+
+In Rust-based Zephyr projects, `CMakeLists.txt` references `src/lib.rs` instead of `src/main.c`:
+
+```cmake
+cmake_minimum_required(VERSION 3.13.1)
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(my_project)
+
+target_sources(app PRIVATE src/lib.rs)
+```
+
+And `prj.conf` must include `CONFIG_RUST=y` as its first line:
+
+```
+CONFIG_RUST=y
+```
+
+Zephyr's CMake integration handles compiling the Rust source with `rustc` targeting `thumbv7em-none-eabihf` and linking it into the final firmware image. No `Cargo.toml` is needed — Zephyr drives the build.

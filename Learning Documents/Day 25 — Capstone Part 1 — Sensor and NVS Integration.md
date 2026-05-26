@@ -129,8 +129,14 @@ and safety (detect abnormal reset loops).
 4. Add a fourth NVS key to store the minimum temperature ever recorded.
 
 ## Example folder
-View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-project/tree/master/src/capstone_wireless_sensor_node)
+View the complete source code on GitHub: [src/capstone_wireless_sensor_node](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/capstone_wireless_sensor_node)
 
 ## Next topic
 Day 26 adds a BLE GATT environmental service to broadcast the sensor readings
 to a phone over Bluetooth.
+
+---
+
+## Rust note
+
+The capstone combines BME280 I2C sensor reads, NVS persistence, and BLE in a single Rust binary. Sensor reads use the `board_glue.c` + FFI pattern from Day 14; NVS uses the pure-Rust FFI approach from Day 22. The `board_glue.c` handles `BT_CONN_CB_DEFINE`, `SHELL_CMD_REGISTER`, `K_TIMER_DEFINE`, and `DEVICE_DT_GET` all in one file, with the application logic entirely in `src/lib.rs`.

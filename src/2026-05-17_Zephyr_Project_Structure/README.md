@@ -1,7 +1,19 @@
-# Zephyr Project Structure Example
+# Day 2 — Zephyr Project Structure
 
-This folder contains a minimal Zephyr example for Day 2.
+Demonstrates the minimal required project layout: `CMakeLists.txt`, `prj.conf`, and a single Rust source file.
 
-- CMakeLists.txt: Zephyr build definition.
-- prj.conf: feature configuration.
-- src/main.c: example application code.
+## Source files
+
+| File | Purpose |
+|------|---------|
+| `src/lib.rs` | Rust application (active build target) |
+| `src/main.c` | Original C version (kept for reference) |
+| `CMakeLists.txt` | Zephyr build definition |
+| `prj.conf` | Feature configuration (`CONFIG_RUST=y`) |
+
+## Build and flash
+
+```bash
+west build -b nrf52840dk/nrf52840
+west flash
+```

@@ -31,14 +31,14 @@ pip install west
 **Cause:** Virtual environment not activated.
 **Fix:**
 ```bash
-source /home/jovin/workspace/My-Zephyr-project/myworkspace/.venv/bin/activate
+source /home/jovin/workspace/My-Zephyr-rust-project/myworkspace/.venv/bin/activate
 ```
 
 ### `ZEPHYR_BASE is not set`
 **Cause:** `ZEPHYR_BASE` environment variable missing from the current shell.
 **Fix:**
 ```bash
-export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-project/myworkspace/zephyr
+export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-rust-project/myworkspace/zephyr
 ```
 
 ### `DT_NODELABEL(...) node does not exist`

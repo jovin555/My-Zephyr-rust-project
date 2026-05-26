@@ -1,50 +1,33 @@
-# KXTJ3-1057 CBOR Accelerometer on Custom PCB
+# Day 17 — BLE GATT Service
 
-Day 17: Same CBOR-over-USB accelerometer application as Day 16,
-now targeting a custom nRF52840 board definition instead of the DK.
+Implements a custom BLE GATT service with a characteristic that clients can read and write. Shell commands allow triggering notifications from the device side.
 
-## Key difference from Day 16
-The KXTJ3-1057 I2C node is declared inside the **board DTS** (not app.overlay)
-because it is soldered to the PCB. The app.overlay only adds the USB CDC-ACM
-shell routing — making the application code board-agnostic.
+## Source files
 
-## Before building — update pin assignments
-Edit `boards/arm/my_custom_board/my_custom_board.dts` and change the
-pinctrl pin numbers to match your actual PCB schematic:
+| File | Purpose |
+|------|---------|
+| `src/lib.rs` | Rust application (active build target) |
+| `src/board_glue.c` | C shim: `BT_CONN_CB_DEFINE`, `SHELL_CMD_REGISTER`, `DEVICE_DT_GET` |
+| `src/main.c` | Original C version (kept for reference) |
+| `CMakeLists.txt` | Zephyr build definition |
+| `prj.conf` | `CONFIG_RUST=y` + BT + SHELL configs |
 
-| Signal   | Default pin | Where to change |
-|----------|-------------|-----------------|
-| I2C SDA  | P0.04       | `i2c0_default` group |
-| I2C SCL  | P0.05       | `i2c0_default` group |
-| UART TX  | P0.06       | `uart0_default` group |
-| UART RX  | P0.08       | `uart0_default` group |
-| LED      | P1.10       | `leds` node |
-
-If KXTJ3 ADDR pin is tied to VDD, change `reg = <0x0e>` to `<0x0f>` in
-the board DTS and update `KXTJ3_ADDR` in `src/main.c`.
+> **Why `board_glue.c`?** `BT_CONN_CB_DEFINE` and `SHELL_CMD_REGISTER` are C linker-section macros that cannot be expressed in Rust. The C shim registers static wrappers pointing to `#[no_mangle]` Rust functions (`rust_on_connected`, `rust_on_disconnected`, `rust_cmd_notify`).
 
 ## Build and flash
+
 ```bash
-west build -b my_custom_board
+west build -b nrf52840dk/nrf52840
 west flash
 ```
 
-## Verify resolved pin assignments
-```bash
-cat build/zephyr/zephyr.dts | grep -A5 "i2c0"
+## Shell commands (via USB CDC ACM)
+
+```
+uart:~$ gatt notify   # send a notification to connected BLE client
+uart:~$ gatt status   # print connection status
 ```
 
-## Shell commands (over USB)
-```
-accel whoami        → verify WHO_AM_I = 0x35
-accel read          → plain text reading
-accel cbor          → send one CBOR frame
-accel stream 50     → stream 50 CBOR frames at 200 ms
-accel range 4       → set ±4g range
-```
+## BLE connection
 
-## Python decoder
-```bash
-pip install pyserial cbor2 matplotlib
-python3 tools/decode_accel.py --port /dev/ttyACM0 --plot
-```
+Connect with a phone app (e.g., nRF Connect) and discover the custom service UUID. Write to the characteristic or subscribe for notifications.

@@ -127,7 +127,32 @@ NVS is the simplest way to do this in Zephyr without a file system.
 3. Combine with the Shell (Day 13): add `config save` and `config load` commands.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-06_NVS_Flash_Storage](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-06_NVS_Flash_Storage)
+View the complete source code on GitHub: [src/2026-06-06_NVS_Flash_Storage](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-06_NVS_Flash_Storage)
 
 ## Next topic
 Tomorrow we explore work queues and kernel timers for deferred and periodic tasks.
+
+---
+
+## Rust note
+
+NVS uses runtime API calls (no compile-time macros), so no `board_glue.c` is needed. All FFI is declared directly in `src/lib.rs`:
+
+```rust
+#![no_std]
+use core::ffi::c_void;
+
+#[repr(C)]
+struct NvsFs { offset: usize, ate_wra: u32, data_wra: u32, ate_size: usize, flash_device: *const c_void, flash_parameters: *const c_void }
+
+#[repr(C)]
+struct DeviceCfg { flash_dev_name: *const u8, flash_size: usize, page_size: usize, page_count: usize }
+
+extern "C" {
+    fn nvs_mount(fs: *mut NvsFs) -> i32;
+    fn nvs_read(fs: *mut NvsFs, id: u16, data: *mut c_void, len: usize) -> isize;
+    fn nvs_write(fs: *mut NvsFs, id: u16, data: *const c_void, len: usize) -> isize;
+}
+```
+
+This is one of 6 projects that is pure Rust with no `board_glue.c`.

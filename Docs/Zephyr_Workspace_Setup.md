@@ -9,7 +9,7 @@ Setup steps for the latest Zephyr inside `myworkspace/` using Python 3.12.
 ## Step 1 — Create a virtual environment with west
 
 ```bash
-cd /home/jovin/workspace/My-Zephyr-project/myworkspace
+cd /home/jovin/workspace/My-Zephyr-rust-project/myworkspace
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install west
@@ -57,19 +57,43 @@ cd zephyr-sdk-1.0.1
 
 ---
 
-## Step 5 — Build a project
+## Step 5 — Install the Rust toolchain (required for `CONFIG_RUST=y`)
+
+All examples in this project use Zephyr's native Rust support. You must install Rust before building any project.
+
+```bash
+# Install rustup (the Rust toolchain manager)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source ~/.cargo/env
+
+# Add the ARM Cortex-M4 bare-metal target (used by nRF52840)
+rustup target add thumbv7em-none-eabihf
+
+# Verify
+rustc --version
+cargo --version
+```
+
+Zephyr's CMake integration (`CONFIG_RUST=y`) picks up `rustc` from `PATH` automatically. No additional Cargo.toml is needed in your project — Zephyr drives the Rust compilation.
+
+> **Why thumbv7em-none-eabihf?** The nRF52840 is a Cortex-M4F (`v7em` architecture, hardware float `hf`). This target produces `#![no_std]` binaries compatible with Zephyr's linker script.
+
+---
+
+## Step 6 — Build a project
 
 Run these commands at the start of every new terminal session:
 
 ```bash
-source /home/jovin/workspace/My-Zephyr-project/myworkspace/.venv/bin/activate
-export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-project/myworkspace/zephyr
+source /home/jovin/workspace/My-Zephyr-rust-project/myworkspace/.venv/bin/activate
+export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-rust-project/myworkspace/zephyr
+source ~/.cargo/env   # make rustc available if not already on PATH
 ```
 
 Then navigate to any project and build:
 
 ```bash
-cd /home/jovin/workspace/My-Zephyr-project/src/2026-05-16_Introduction_to_Zephyr_RTOS
+cd /home/jovin/workspace/My-Zephyr-rust-project/src/2026-05-16_Introduction_to_Zephyr_RTOS
 west build -b nrf52840dk/nrf52840
 ```
 
@@ -78,13 +102,16 @@ Flash to the board:
 west flash
 ```
 
+> Each project's `src/lib.rs` is the Rust entry point. `src/main.c` is kept for reference but is not built.
+
 ---
 
 ## Quick reference — session setup (copy-paste)
 
 ```bash
-source /home/jovin/workspace/My-Zephyr-project/myworkspace/.venv/bin/activate
-export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-project/myworkspace/zephyr
+source /home/jovin/workspace/My-Zephyr-rust-project/myworkspace/.venv/bin/activate
+export ZEPHYR_BASE=/home/jovin/workspace/My-Zephyr-rust-project/myworkspace/zephyr
+source ~/.cargo/env
 ```
 
 ---

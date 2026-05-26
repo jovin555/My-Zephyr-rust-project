@@ -86,7 +86,40 @@ A shell interface is invaluable for calibration, diagnostics, and field testing.
 3. Add a `read temp` subcommand that prints a simulated temperature value.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-28_Zephyr_Shell](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-28_Zephyr_Shell)
+View the complete source code on GitHub: [src/2026-05-28_Zephyr_Shell](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-28_Zephyr_Shell)
 
 ## Next topic
 Tomorrow we read data from a real I2C sensor and log it using everything learned so far.
+
+---
+
+## Rust note
+
+`SHELL_CMD_REGISTER` and `SHELL_STATIC_SUBCMD_SET_CREATE` are C linker-section macros that must remain in `src/board_glue.c`. The actual command handler logic is written in Rust:
+
+**`src/board_glue.c` (excerpt):**
+```c
+#include <zephyr/shell/shell.h>
+extern int rust_cmd_hello(const struct shell *sh, size_t argc, char **argv);
+SHELL_CMD_REGISTER(hello, NULL, "Say hello", rust_cmd_hello);
+```
+
+**`src/lib.rs` (excerpt):**
+```rust
+#![no_std]
+use core::ffi::{c_void, c_char, c_int};
+
+extern "C" {
+    fn shell_print(sh: *const c_void, fmt: *const c_char, ...);
+}
+
+#[no_mangle]
+pub extern "C" fn rust_cmd_hello(
+    sh: *const c_void, _argc: usize, _argv: *const *const c_char
+) -> c_int {
+    unsafe { shell_print(sh, b"Hello from Rust!\0".as_ptr() as *const c_char); }
+    0
+}
+```
+
+The shell registers the Rust function as the command handler. From the user's perspective the shell command works identically to a C implementation.

@@ -87,7 +87,29 @@ CBOR is the encoding of choice for CoAP, SenML, SUIT firmware updates, and many 
 3. Extend to an array of 5 historical readings inside the same CBOR packet.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-27_CBOR_over_USB](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-27_CBOR_over_USB)
+View the complete source code on GitHub: [src/2026-05-27_CBOR_over_USB](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-27_CBOR_over_USB)
 
 ## Next topic
 Tomorrow we explore the Zephyr Shell subsystem to build an interactive command-line interface over UART or USB.
+
+---
+
+## Rust note
+
+CBOR encoding via zcbor is performed through `extern "C"` FFI calls. The zcbor state struct is treated as opaque from Rust (passed as a raw pointer):
+
+```rust
+#![no_std]
+use core::ffi::{c_void, c_char};
+
+extern "C" {
+    fn zcbor_new_encode_state(state: *mut c_void, n_states: u32,
+        payload: *mut u8, payload_size: usize, n_backups: u32);
+    fn zcbor_map_start_encode(state: *mut c_void, n: u32) -> bool;
+    fn zcbor_tstr_put_lit(state: *mut c_void, s: *const c_char) -> bool;
+    fn zcbor_int32_put(state: *mut c_void, v: i32) -> bool;
+    fn zcbor_map_end_encode(state: *mut c_void, n: u32) -> bool;
+}
+```
+
+Data is then written to USB via `uart_fifo_fill` or printed with `zephyr::printk!` depending on the output path.

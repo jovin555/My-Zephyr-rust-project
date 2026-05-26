@@ -102,7 +102,32 @@ settings prevents measurement errors.
 3. Average 8 consecutive readings to reduce noise.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-06-04_ADC_Reading](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-06-04_ADC_Reading)
+View the complete source code on GitHub: [src/2026-06-04_ADC_Reading](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-06-04_ADC_Reading)
 
 ## Next topic
 Tomorrow we use PWM to smoothly dim an LED and control servo position.
+
+---
+
+## Rust note
+
+`ADC_DT_SPEC_GET` is in `board_glue.c`. The Rust code calls `adc_channel_setup_dt` and `adc_read` via FFI using a `#[repr(C)]` sequence struct:
+
+```rust
+#[repr(C)]
+struct AdcSequence {
+    channels: u32,
+    buffer: *mut u16,
+    buffer_size: usize,
+    resolution: u8,
+    oversampling: u8,
+    calibrate: bool,
+}
+
+extern "C" {
+    fn board_get_adc_ch() -> *const c_void;   // returns *const adc_dt_spec
+    fn adc_channel_setup_dt(spec: *const c_void) -> i32;
+    fn adc_read(dev: *const c_void, seq: *const AdcSequence) -> i32;
+    fn adc_raw_to_millivolts_dt(spec: *const c_void, valp: *mut i32) -> i32;
+}
+```

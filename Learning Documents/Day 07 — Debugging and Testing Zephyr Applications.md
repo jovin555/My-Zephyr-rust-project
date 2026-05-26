@@ -27,7 +27,29 @@ Good debugging practices accelerate learning, reduce frustration, and help you u
 3. Review build warnings and fix one configuration or code issue.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-22_Debugging_and_Testing](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-22_Debugging_and_Testing)
+View the complete source code on GitHub: [src/2026-05-22_Debugging_and_Testing](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-22_Debugging_and_Testing)
 
 ## Next topic
 After this, you can continue with advanced Zephyr concepts such as Bluetooth, networking, and power management.
+---
+
+## Rust note
+
+Rust's `log` crate integrates with Zephyr's logging subsystem (`CONFIG_LOG=y`):
+
+```rust
+#![no_std]
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    log::info!("Application started");
+    log::warn!("This is a warning");
+    log::error!("This is an error");
+    loop {
+        unsafe { zephyr::raw::k_msleep(5000); }
+        log::info!("Still running");
+    }
+}
+```
+
+RTT logging (`CONFIG_USE_SEGGER_RTT=y`) works the same as in C projects — the Zephyr log backend is configured in `prj.conf` regardless of the source language.

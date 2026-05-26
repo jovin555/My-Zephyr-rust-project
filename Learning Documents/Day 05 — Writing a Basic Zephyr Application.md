@@ -27,7 +27,29 @@ This is the core of application development: writing code that interacts with th
 3. Use `k_sleep()` and `printk()` to observe behavior.
 
 ## Example folder
-View the complete source code on GitHub: [src/2026-05-20_Basic_Zephyr_Application](https://github.com/jovin555/My-Zephyr-project/tree/master/src/2026-05-20_Basic_Zephyr_Application)
+View the complete source code on GitHub: [src/2026-05-20_Basic_Zephyr_Application](https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/2026-05-20_Basic_Zephyr_Application)
 
 ## Next topic
 Tomorrow, we will learn how to use Zephyr drivers and device binding properly.
+---
+
+## Rust note
+
+The Rust equivalent of a basic Zephyr application uses `#![no_std]` and declares the entry point with `#[no_mangle] pub extern "C" fn main()`:
+
+```rust
+#![no_std]
+
+#[no_mangle]
+pub extern "C" fn main() -> i32 {
+    zephyr::printk!("Basic Zephyr application running in Rust.\n");
+    let mut count: u32 = 0;
+    loop {
+        zephyr::printk!("Tick {}\n", count);
+        count = count.wrapping_add(1);
+        unsafe { zephyr::raw::k_msleep(1000); }
+    }
+}
+```
+
+There is no `Cargo.toml` — Zephyr's build system compiles `src/lib.rs` directly.
