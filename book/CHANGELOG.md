@@ -114,7 +114,7 @@ Format: newest revision at the top.
 - Chapter headings converted from `# 2026-MM-DD - Title` format to
   `# Day N — Title` for clean Leanpub rendering
 - "Example folder" sections converted to clickable GitHub links pointing
-  to `https://github.com/jovin555/My-Zephyr-project/tree/master/src/...`
+  to `https://github.com/jovin555/My-Zephyr-rust-project/tree/master/src/...`
 - Cover image prepared: `Zephyr_cover_leanpub.png` at 2100×3000 px
   (300 PPI) for Leanpub upload
 - `RELEASE_NOTES.md` created listing what's included and known limitations
